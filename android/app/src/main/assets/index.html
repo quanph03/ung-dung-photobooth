@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ting Ting Photobooth</title>
+<style>
+/* Trang mở app: tự tải bản app mới nhất từ Google Drive (qua Apps Script). File này không cần thay nữa. */
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(120% 80% at 50% 0,#3d1320 0,#22090f 60%);color:#f8eee8;font:16px/1.5 system-ui,sans-serif;padding:20px}
+.box{width:min(460px,100%);display:grid;gap:14px}
+h1{font:700 32px/1.1 Georgia,serif;margin:0}h1 i{color:#ff7a9c}
+#st{color:#c9aab0;margin:0}
+form{display:grid;gap:12px}form[hidden]{display:none}
+label{display:grid;gap:4px;font-size:13px;color:#c9aab0}
+input{font:16px system-ui;padding:12px;border-radius:10px;border:1px solid #4a1d29;background:#0003;color:#f8eee8;width:100%}
+button{min-height:48px;border-radius:10px;border:0;background:#ff7a9c;color:#2a0710;font:700 16px system-ui;cursor:pointer}
+.sm{background:none;color:#c9aab0;border:1px solid #4a1d29;min-height:40px;font-weight:600}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>Ting Ting <i>Photobooth</i></h1>
+  <p id="st">Đang mở…</p>
+  <form id="f" hidden>
+    <label>Đường dẫn Web App (Apps Script, kết thúc bằng /exec)<input id="u" placeholder="https://script.google.com/macros/s/.../exec" required></label>
+    <label>Mã bảo mật<input id="k" value="" required></label>
+    <button>Lưu và mở app</button>
+  </form>
+  <button class="sm" id="cfg" hidden>Đổi đường dẫn Web App</button>
+  <button class="sm" id="loc" hidden>Mở bản có sẵn (không lưu Drive)</button>
+</div>
+<script>
+(function(){
+  const K='ttpb_loader',$=id=>document.getElementById(id);
+  let cfg={};try{cfg=JSON.parse(localStorage.getItem(K)||'{}')}catch(e){}
+  const st=t=>$('st').textContent=t;
+  function form(){$('f').hidden=false;$('cfg').hidden=true;$('u').value=cfg.url||'';if(cfg.key)$('k').value=cfg.key}
+  function run(html){
+    try{const s=JSON.parse(localStorage.getItem('ttpb')||'{}');s.gurl=cfg.url;s.gkey=cfg.key;localStorage.setItem('ttpb',JSON.stringify(s))}catch(e){}
+    document.open();document.write(html);document.close();
+  }
+  async function boot(){
+    if(!cfg.url||!cfg.key||location.hash==='#setup'){st('Cài 1 lần: dán đường dẫn Web App.');form();return}
+    $('cfg').hidden=false;st('Đang tải bản app mới nhất…');
+    try{
+      const r=await fetch(cfg.url+(cfg.url.includes('?')?'&':'?')+'action=app&key='+encodeURIComponent(cfg.key)+'&t='+Date.now());
+      const j=await r.json();if(!j.ok)throw new Error(j.error||'lỗi máy chủ');
+      try{localStorage.setItem(K+'_html',j.html);localStorage.setItem(K+'_ver',j.version)}catch(e){}
+      st('Mở bản '+j.version+'…');run(j.html);
+    }catch(e){
+      let c=null;try{c=localStorage.getItem(K+'_html')}catch(_){}
+      if(c){st('Không tải được bản mới ('+e.message+'). Mở bản đã lưu trên máy…');setTimeout(()=>run(c),1500)}
+      else{const h=await bundled();if(h){st('Không tải được bản mới, mở bản có sẵn…');setTimeout(()=>{document.open();document.write(h);document.close()},1200)}else{st('Không tải được app: '+e.message);form()}}
+    }
+  }
+  $('f').onsubmit=e=>{e.preventDefault();cfg={url:$('u').value.trim(),key:$('k').value.trim()};try{localStorage.setItem(K,JSON.stringify(cfg))}catch(_){}
+    if(location.hash)history.replaceState(null,'',location.pathname);boot()};
+  $('cfg').onclick=()=>{form();st('Đổi đường dẫn rồi bấm Lưu.')};
+  // Bản APK có sẵn app.html bên trong: dùng được khi chưa cài Drive hoặc mất mạng lần đầu
+  async function bundled(){try{const r=await fetch('app.html');if(!r.ok)throw 0;return await r.text()}catch(e){return null}}
+  bundled().then(h=>{if(h){$('loc').hidden=false;$('loc').onclick=()=>{st('Mở bản có sẵn…');document.open();document.write(h);document.close()}}});
+  boot();
+})();
+</script>
+</body>
+</html>

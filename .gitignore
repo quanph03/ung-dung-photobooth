@@ -1,0 +1,20 @@
+# Bí mật — KHÔNG đưa lên git
+secrets/
+*.jks
+*.keystore
+keystore.properties
+.env
+.env.*
+
+# Bản build, file tải về, ảnh chụp thử
+local-build/
+*.apk
+*.aab
+*.zip
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+.idea/
+*.iml
+.DS_Store

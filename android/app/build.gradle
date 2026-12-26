@@ -1,0 +1,36 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'vn.tingting.photobooth'
+  compileSdk 34
+  defaultConfig {
+    applicationId 'vn.tingting.photobooth'
+    minSdk 26
+    targetSdk 34
+    versionCode 9
+    versionName '1.8'
+    ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+  }
+  signingConfigs {
+    release {
+      // Mật khẩu ký nằm trong android/keystore.properties (không đưa lên git)
+      def kp = rootProject.file('keystore.properties')
+      if (kp.exists()) {
+        def p = new Properties(); kp.withInputStream { p.load(it) }
+        storeFile rootProject.file(p['storeFile'] ?: 'tingting.jks'); storePassword p['storePassword']; keyAlias p['keyAlias']; keyPassword p['keyPassword']
+      }
+    }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig rootProject.file('keystore.properties').exists() ? signingConfigs.release : signingConfigs.debug } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
+dependencies {
+  implementation 'androidx.webkit:webkit:1.12.1'
+  implementation 'androidx.print:print:1.0.0'
+  implementation 'com.herohan:UVCAndroid:1.0.13'
+}
+configurations.all {
+  resolutionStrategy {
+    force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+    force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+  }
+}
