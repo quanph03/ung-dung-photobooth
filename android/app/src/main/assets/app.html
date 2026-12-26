@@ -150,7 +150,7 @@ details[open]{display:grid;gap:10px}
       <label>Link thư mục Drive để lưu ảnh (dán link thư mục bất kỳ của bạn)<input type="text" id="gdir" placeholder="https://drive.google.com/drive/folders/..."></label>
       <label>Đường dẫn Web App (Apps Script, kết thúc bằng /exec) — cài 1 lần<input type="text" id="gurl" placeholder="https://script.google.com/macros/s/.../exec"></label>
       <label>Mã bảo mật<input type="text" id="gkey"></label>
-      <label>Link QR dự phòng (để trống = dùng link thư mục ở trên)<input type="text" id="qrlink"></label>
+      <label>Link QR dự phòng khi lưu Drive lỗi (vd trang Facebook của tiệm; để trống = không in QR). Không dán link thư mục gốc<input type="text" id="qrlink"></label>
       <div class="row"><button class="btn" id="gtest">Kiểm tra kết nối</button><label class="chk"><input type="checkbox" id="gon">Tự lưu Drive</label></div>
       <p class="st" id="gst"></p>
     </details>
@@ -2839,9 +2839,17 @@ function paint(T,photos,url){
   x.globalAlpha=.6;x.font=`400 ${Math.round(20*k*sc)}px "Be Vietnam Pro",sans-serif`;x.fillText('Tiệm ảnh Ting Ting',cx,fy+L.foot*.9);x.globalAlpha=1;
   return cv;
 }
+// QR chỉ trỏ tới thư mục riêng của lượt chụp, hoặc link dự phòng bạn tự đặt.
+// Không bao giờ trỏ về thư mục gốc (chứa ảnh của mọi khách).
+function qrUrl(){
+  if(sess&&sess.folder&&sess.folder.url)return sess.folder.url;
+  const q=S.qrlink,root=dirId(S.gdir);
+  if(q&&!(root&&dirId(q)===root))return q;
+  return '';
+}
 async function compose(addToGal){
   await document.fonts.ready;
-  const L=lay(),url=S.qrp&&((sess&&sess.folder&&sess.folder.url)||S.qrlink||S.gdir);
+  const L=lay(),url=S.qrp&&qrUrl();
   const cv=paint(frameOf(S.thm),shots,url);
   lastURL=cv.toDataURL('image/png');$('out').src=lastURL;$('res').hidden=false;
   let sheetJ=null;
